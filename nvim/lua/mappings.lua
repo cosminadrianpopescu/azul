@@ -140,7 +140,8 @@ local generic_key_handler = function()
         return ''
     end
 
-    local process_input = function(key, me)
+    local process_input = function(key, me, depth)
+        depth = depth or 0
         local trans = string.gsub(vim.fn.keytrans(key), "Bslash", "\\")
         if trans == '' then
             reset()
@@ -214,12 +215,20 @@ local generic_key_handler = function()
             if core.current_mode() == 'M' then
                 local mode_before = mode
                 local result = try_select(vim.tbl_filter(function(x) return x.m == mode end, get_mappings_for_mode(mode)), buffer)
-                local after = c:gsub("^" .. buffer, "")
+                local after = c:gsub("^" .. vim.pesc(buffer), "")
                 if not result then
                     core.feedkeys(after, mode)
                 elseif mode_before ~= core.current_mode() then
                     collection = get_mappings_for_mode(core.current_mode())
-                    me(trans, me)
+                    -- Re-process the same key under the newly-switched mode. Cap the
+                    -- recursion: a key whose mapping keeps switching modes (A->B->A...)
+                    -- would otherwise recurse forever and hang the session on one press.
+                    if depth < 8 then
+                        me(trans, me, depth + 1)
+                    else
+                        reset()
+                        return ''
+                    end
                 end
                 reset()
                 return ''
@@ -242,7 +251,7 @@ local generic_key_handler = function()
             reset()
             return nil
         end
-        local safe, result = pcall(function() return process_input(key, process_input) end)
+        local safe, result = pcall(function() return process_input(key, process_input, 0) end)
         if not safe then
             print(result)
             reset()

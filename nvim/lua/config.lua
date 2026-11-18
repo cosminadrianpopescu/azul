@@ -844,11 +844,23 @@ M.reload_config = function()
         pcall(function() vim.api.nvim_command(cmd) end)
     end
     local core = require('core')
-    core.clear_mappings()
-    M.apply_config()
-    M.set_vim_options()
-    M.run_init_lua()
+    -- Harden the reload: if apply_config / run_init_lua errors partway through,
+    -- the prefix mapping has already been torn down (tunmap + clear_mappings),
+    -- which can leave the session with no working prefix. Run the teardown and
+    -- re-apply inside pcall so a mid-reload failure never leaves mappings cleared.
+    local ok, err = pcall(function()
+        core.clear_mappings()
+        M.apply_config()
+        M.set_vim_options()
+        M.run_init_lua()
+    end)
     ERRORS.defer(1, function()
+        -- Safety net: if the body failed before apply_config re-registered the
+        -- shortcuts, re-apply them now so the prefix is always restored.
+        if not ok then
+            pcall(M.apply_config)
+            pcall(ERRORS.warning, 'reload_config failed, re-applied mappings: ' .. tostring(err))
+        end
         core.update_titles()
         require('events').trigger_event('ConfigReloaded')
     end)
