@@ -9,6 +9,7 @@ local win_buffer = nil
 local mode_win_id = nil
 local position_timer = nil
 local commands_palette = false
+local close_guard = 100
 
 vim.api.nvim_command('highlight VesperCheatsheetArrow guifg=#565f89')
 
@@ -235,9 +236,6 @@ local create_window = function(mappings, full, position)
 end
 
 EV.on_action('show_mode_cheatsheet', function()
-    if not options.use_cheatsheet then
-        return
-    end
     close_window()
     if mode_win_id ~= nil then
         close_mode_window()
@@ -245,8 +243,16 @@ EV.on_action('show_mode_cheatsheet', function()
     end
     local mode = core.current_mode()
     local mappings = get_mappings_for_mode(mode)
-    if #mappings == 0 or core.is_modifier_mode(mode) then
+    if #mappings == 0 then
         return
+    end
+    if mode == 'M' and not options.use_cheatsheet then
+        close_guard = 0
+        ERRORS.defer(1, function()
+            ERRORS.try_execute(function()
+                core.enter_mode('M')
+            end)
+        end)
     end
     mode_win_id = create_window(mappings, false)
 end)
@@ -258,6 +264,14 @@ end)
 
 EV.persistent_on('CommandPaletteClosed', function()
     commands_palette = false
+end)
+
+EV.persistent_on('ModeChanged', function(args)
+    close_guard = close_guard + 1
+    if options.use_cheatsheet or close_guard <= 2 then
+        return
+    end
+    close_mode_window()
 end)
 
 EV.persistent_on('ModeChanged', function(args)

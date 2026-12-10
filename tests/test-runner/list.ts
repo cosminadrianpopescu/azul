@@ -110,6 +110,15 @@ const do_undo = () => {
     expand_test('undo');
 }
 
+const do_cheatsheet = (which = test) => {
+    test_factory('cheatsheet', {workflow: 'vesper'}, which);
+    test_factory('cheatsheet', {workflow: 'vesper', auto_scroll: 'true'}, which);
+    test_factory('cheatsheet', {workflow: 'tmux'}, which);
+    test_factory('cheatsheet', {workflow: 'vesper', use_cheatsheet: 'false'}, which);
+    test_factory('cheatsheet', {workflow: 'vesper', auto_scroll: 'true', use_cheatsheet: 'false'}, which);
+    test_factory('cheatsheet', {workflow: 'tmux', use_cheatsheet: 'false'}, which);
+}
+
 const do_panic_test = (callback: (content: string) => string, options: {[key: string]: any}) => {
     test('panic-handler', (base_path: string) => {
         build_config(base_path, options);
@@ -127,5 +136,6 @@ do_tabs();
 do_tab_titles();
 do_misc();
 do_undo();
+do_cheatsheet();
 // do_panic_test(content => content, {shell: 'abc'});
 do_layout();

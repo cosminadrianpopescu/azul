@@ -99,11 +99,12 @@ M.default_config = {
                 paste = 'pp',
                 undo = 'u',
                 toggle_fullscreen = 'F',
+                show_mode_cheatsheet = '?',
             },
             resize = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i'},
                 resize_left = 'h$$$<left>', resize_right = 'l$$$<right>', resize_up = 'k$$$<up>', resize_down = 'j$$$<down>',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             pane = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i'},
@@ -111,7 +112,7 @@ M.default_config = {
                 split_left = 'H$$$<s-left>', split_right = 'L$$$<s-right>', split_up = 'K$$$<s-up>', split_down = 'J$$$<s-down>',
                 rotate_panel = 'x',
                 edit_scrollback = 'e', edit_scrollback_log = 'ge',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
                 rename_float = 'r',
             },
             move = {
@@ -133,18 +134,18 @@ M.default_config = {
                     ['1'] = '<C-j>$$$<c-down>',
                 },
                 move_top = 'K$$$<s-up>', move_bottom = 'J$$$<s-down>', move_start = 'H$$$<s-left>', move_end = 'L$$$<s-right>',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             split = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i'},
                 split_left = 'h$$$<left>', split_right = 'l$$$<right>', split_up = 'k$$$<up>', split_down = 'j$$$<down>',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             tabs = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i'},
                 tab_select_first = 'H$$$<s-left>', tab_select_last = 'L$$$<s-right>', tab_select_previous = 'h$$$<left>', tab_select_next = 'l$$$<right>', create_tab = 'c',
                 rename_tab = 'r',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             visual = {
                 copy = 'y$$$<C-c>',
@@ -179,6 +180,7 @@ M.default_config = {
                 paste = 'pp',
                 undo = 'u',
                 toggle_fullscreen = 'F',
+                show_mode_cheatsheet = '?',
                 resize_left = '<C-left>',
                 resize_right = '<c-right>',
                 resize_up = '<c-up>',
@@ -236,11 +238,12 @@ M.default_config = {
                 },
                 vesper_quit = '<C-q>',
                 disconnect = '<C-d>',
+                show_mode_cheatsheet = '?',
             },
             resize = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i$$$<C-n>'},
                 resize_left = 'h$$$<left>', resize_right = 'l$$$<right>', resize_up = 'k$$$<up>', resize_down = 'j$$$<down>',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             pane = {
                 split_left = 'L', split_right = 'r', split_up = 'U', split_down = 'd',
@@ -249,7 +252,7 @@ M.default_config = {
                 create_pane = 'n',
                 select_left = 'h$$$<left>', select_right = 'l$$$<right>', select_up = 'k$$$<up>', select_down = 'j$$$<down>',
                 rotate_panel = 'x',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
                 rename_current = 'c',
                 toggle_fullscreen = 'f',
             },
@@ -272,7 +275,7 @@ M.default_config = {
                     ['1'] = '<C-j>$$$<c-down>',
                 },
                 move_top = 'K$$$<s-up>', move_bottom = 'J$$$<s-down>', move_start = 'H$$$<s-left>', move_end = 'L$$$<s-right>',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
             },
             tabs = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i$$$<C-t>'},
@@ -280,7 +283,7 @@ M.default_config = {
                 tab_select_previous = 'h$$$<left>', tab_select_next = 'l$$$<right>',
                 create_tab = 'n',
                 rename_tab = 'r',
-                show_mode_cheatsheet = '<C-o>',
+                show_mode_cheatsheet = '?',
                 undo = 'u',
                 tab_select = {
                     ["1"] = '1',
@@ -625,7 +628,7 @@ local set_shortcut = function(action, shortcut, mode, arg)
         map(mode, shortcut, '', {
             callback = function()
             end,
-            desc = "All shortcuts",
+            desc = "Toggle help",
             action = action,
             arg = arg,
         })
