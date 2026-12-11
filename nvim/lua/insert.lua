@@ -1,7 +1,6 @@
 local EV = require('events')
 local core = require('core')
 local options = require('options')
-local funcs = require('functions')
 local ERRORS = require('error_handling')
 
 local mode_before_disconnected = nil

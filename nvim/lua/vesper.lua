@@ -8,6 +8,7 @@ local F = require('floats')
 local R = require('remote')
 local MAP = require('mappings')
 local PT = require('passthrough')
+local options = require('options')
 
 local M = {}
 
@@ -91,5 +92,11 @@ M.remote_exit_scroll_mode = R.remote_exit_scroll_mode
 M.register_remote_profile = R.register_remote_profile
 M.warning = ERRORS.warning
 M.register_child = PT.register_child
+
+M.set_option = options.set_option
+M.defer = ERRORS.defer
+M.get_option = function(key)
+    return options[key]
+end
 
 return M
