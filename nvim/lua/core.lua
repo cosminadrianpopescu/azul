@@ -107,6 +107,13 @@ local remove_term_buf = function(buf)
     end
 end
 
+local get_tab_geometry = function()
+    return {
+        width = vim.o.columns, height = vim.o.lines - options.cmdheight - 3, col = 0, row = 0,
+        focusable = true, zindex = 1, border = 'rounded', relative = 'editor', style = 'minimal'
+    }
+end
+
 --- Debug function to inspect internal state
 M.debug = function()
     -- print(vim.inspect(vim.tbl_filter(function(t) return funcs.is_float(t) end, M.get_terminals())))
@@ -212,8 +219,12 @@ local OnEnter = function(ev)
     local is_current_terminal = (M.get_current_terminal() and M.get_current_terminal().buf) or nil
     local old = funcs.find(function(t) return t.is_current end, M.get_terminals())
 
+    for _, b in ipairs(vim.api.nvim_list_bufs()) do
+        vim.api.nvim_set_option_value('buflisted', false, {buf = b})
+    end
+
     for _, t in ipairs(terminals) do
-        vim.api.nvim_buf_set_option(t.buf, 'buflisted', t.win_id == crt.win_id)
+        vim.api.nvim_set_option_value('buflisted', t.win_id == crt.win_id, {buf = t.buf})
         t.is_current = funcs.get_real_buffer(t) == ev.buf
         if t.is_current and funcs.get_real_buffer(t) ~= is_current_terminal then
             EV.trigger_event('PaneChanged', {t, old})
@@ -266,10 +277,9 @@ M.open = function(buf, opts)
     local do_on_enter = buf == nil
     local _buf = buf
     if M.term_by_buf_id(vim.fn.bufnr('%')) ~= nil and _buf == nil then
-        vim.api.nvim_command('$tabnew')
-        _buf = vim.fn.bufnr('%')
-        -- vim.bo.hidden = true
-        -- vim.api.nvim_set_option_value('hidden', true, {buf = buf, scope = 'local'})
+        _buf = M.new_tab_buf('$tabnew')
+    elseif _buf == nil then
+        _buf = M.new_tab_buf()
     end
     local environment = require('environment').get_environment()
     environment['VIM'] = ''
@@ -426,6 +436,18 @@ M.enter_mode = function(new_mode)
         EV.trigger_event('ModeChanged', {old_mode, new_mode})
     end
 end
+
+cmd({'VimResized'}, {
+    pattern = "*", callback = function()
+        for _, t in ipairs(terminals) do
+            if not funcs.is_float(t) then
+                local geometry = get_tab_geometry()
+                local config = vim.tbl_extend('keep', geometry, t.win_config)
+                vim.api.nvim_win_set_config(t.win_id, config)
+            end
+        end
+    end
+})
 
 cmd({'UIEnter'}, {
     pattern = "*", callback = function()
@@ -685,6 +707,14 @@ cmd({'WinEnter'}, {
             if is_suspended or is_user_editing then
                 return
             end
+            local t = funcs.find(function(t) return t.win_id == vim.fn.win_getid() end, terminals)
+            if t == nil
+                or vim.api.nvim_get_option_value('buflisted', {buf = t.buf}) == false
+            then
+                vim.cmd('wincmd w')
+                return
+            end
+
             ERRORS.defer(1, function()
                 ev.buf = vim.fn.bufnr('%')
                 local buftype = vim.api.nvim_get_option_value('buftype', {buf = ev.buf})
@@ -909,6 +939,19 @@ M.send_to_current = function(data, escape)
     local t = M.get_current_terminal()
     M.send_to_buf(t.buf, data, escape)
 end
+
+M.new_tab_buf = function(cmd)
+    if cmd ~= nil then
+        vim.api.nvim_command('tabnew')
+    end
+    local geometry = get_tab_geometry()
+    local config = vim.tbl_extend('keep', geometry, {title = 'TERM'})
+    -- vim.bo.hidden = true
+    local buf = vim.api.nvim_create_buf(true, false)
+    vim.api.nvim_open_win(buf, true, config)
+    return buf
+end
+
 
 --- Creates a split window
 --- @param t terminals Terminal context

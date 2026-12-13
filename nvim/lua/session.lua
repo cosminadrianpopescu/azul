@@ -503,9 +503,9 @@ M.start = function()
     end
 
     if funcs.is_handling_remote() and os.getenv('VESPER_START_REMOTE') == '1' then
-        R.open_remote(false, vim.fn.bufnr('%'))
+        R.open_remote(false)
     else
-        core.open(vim.fn.bufnr('%'))
+        core.open()
     end
 end
 
