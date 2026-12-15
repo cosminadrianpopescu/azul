@@ -239,7 +239,7 @@ local _buf = function(t)
     return t.overriding_buf or t.buf
 end
 
-local get_visible_floatings = function(terminals)
+local get_visible_panes = function(terminals)
     return vim.tbl_filter(function(t) return is_float(t) and t.win_id ~= nil end, terminals)
 end
 
@@ -304,7 +304,7 @@ return {
     reverse = reverse,
     term_by_panel_id = term_by_panel_id,
     get_real_buffer = _buf,
-    get_visible_floatings = get_visible_floatings,
+    get_visible_panes = get_visible_panes,
     are_floats_hidden = are_floats_hidden,
     get_float_title = get_float_title,
     get_all_floats = get_all_floats,

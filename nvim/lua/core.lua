@@ -550,7 +550,7 @@ local update_title_for_tabs = function(i, tab_pages, when_finished, me)
     )
 end
 
-local update_title_for_floats = function(i, floats, when_finished, me)
+local update_title_for_panes = function(i, floats, when_finished, me)
     if i > #floats then
         when_finished()
         return
@@ -595,9 +595,9 @@ M.update_titles = function(callback)
         end
     end
     updating_titles = true
-    local floats = funcs.get_visible_floatings(terminals)
+    local floats = funcs.get_visible_panes(terminals)
     update_title_for_tabs(1, vim.api.nvim_list_tabpages(), function()
-        update_title_for_floats(1, floats, finished, update_title_for_floats)
+        update_title_for_panes(1, floats, finished, update_title_for_panes)
     end, update_title_for_tabs)
 end
 
@@ -1479,7 +1479,7 @@ end
 
 M.select_tab = function(n)
     local hidden = funcs.are_floats_hidden(funcs.current_float_group(), terminals)
-    local floats = funcs.get_visible_floatings(terminals)
+    local floats = funcs.get_visible_panes(terminals)
     if not hidden then
         just_close_windows(floats)
     end

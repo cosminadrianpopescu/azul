@@ -22,7 +22,7 @@ local restore_float = function(t)
 end
 
 local rebuild_zindex_floats = function()
-    local floats = funcs.get_visible_floatings(core.get_terminals())
+    local floats = funcs.get_visible_panes(core.get_terminals())
     table.sort(floats, function(a, b) return a.last_access < b.last_access end)
     for i, f in ipairs(floats) do
         f.win_config.zindex = i + 10
@@ -123,7 +123,7 @@ end
 --- 
 --- @return nil
 M.hide_floats = function()
-    local floats = funcs.get_visible_floatings(core.get_terminals())
+    local floats = funcs.get_visible_panes(core.get_terminals())
     for _, float in ipairs(floats) do
         close_float(float)
     end
