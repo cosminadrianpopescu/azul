@@ -560,10 +560,9 @@ Edits the current terminal's scrollback log in the editor set by the `editor`
 option or the `$EDITOR` variable on your system. If the logging is not started
 using `VesperStartLogging` command, an error message is thrown.
 
-#### RenameCurrentFloat
+#### RenameCurrentPane
 
-Renames the currently selected pane float. If the currently selected pane is
-an embedded pane, it will throw an error.
+Renames the currently selected pane.
 
 #### SelectTab
 
@@ -1233,12 +1232,6 @@ session
     + `zellij`: `move.show_mode_cheatsheet = <C-o>`
     + `zellij`: `split.show_mode_cheatsheet = <C-o>`
     + `zellij`: `tabs.show_mode_cheatsheet = <C-o>`
-
-* **rename_float**: Renames the currently selected floating pane
-  - defaults:
-    + `vesper`: `pane.rename_float = r`
-    + `tmux`: `modifier.rename_float = <C-s-r>`
-    + `emacs`: `rename_float = <C-x><C-f>`
 
 * **rename_current**: Renames the current pane, if floating panes are visible,
   or tab otherwise.

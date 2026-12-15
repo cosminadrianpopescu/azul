@@ -45,10 +45,9 @@ local actions = {
     'split_left', 'split_right', 'split_up', 'split_down',
     'tab_select_first', 'tab_select_last', 'tab_select_next', 'tab_select_previous',
     'copy', 'paste', 'rotate_panel',
-    'rename_tab', 'edit_scrollback', 'edit_scrollback_log', 'rename_float',
-    'show_mode_cheatsheet', 'remote_scroll', 'undo', 'toggle_fullscreen',
-    'start_search', 'select_command', 'create_pane', 'rename_current',
-    'vesper_quit',
+    'rename_tab', 'edit_scrollback', 'edit_scrollback_log', 'show_mode_cheatsheet',
+    'remote_scroll', 'undo', 'toggle_fullscreen', 'start_search', 'select_command',
+    'create_pane', 'rename_current', 'vesper_quit',
 }
 
 local modes = {
@@ -113,7 +112,6 @@ M.default_config = {
                 rotate_panel = 'x',
                 edit_scrollback = 'e', edit_scrollback_log = 'ge',
                 show_mode_cheatsheet = '?',
-                rename_float = 'r',
             },
             move = {
                 enter_mode = {t =  '<cr>$$$<esc>$$$i'},
@@ -191,7 +189,6 @@ M.default_config = {
                 select_down = '<down>',
                 rotate_panel = 'x',
                 edit_scrollback = '<C-e>',
-                rename_float = '<C-S-r>',
                 move_left = {
                     ["5"] = '<S-left>',
                 },
@@ -362,7 +359,6 @@ M.default_config = {
                 paste = '<C-v>',
                 rotate_panel = '<C-x>x',
                 rename_tab = '<C-x><C-r>',
-                rename_float = '<C-x><C-f>',
                 edit_scrollback = '<C-x><C-e>',
                 edit_scrollback_log = '<C-x>ge',
                 remote_scroll = '<C-x>[',
@@ -597,13 +593,6 @@ local set_shortcut = function(action, shortcut, mode, arg)
             action = action,
             arg = arg,
         })
-    elseif action == 'rename_float' then
-        map(mode, shortcut, '', {
-            callback = F.rename_current_pane,
-            desc = 'Renames the current floating pane',
-            action = action,
-            arg = arg,
-        })
     elseif action == 'edit_scrollback' then
         map(mode, shortcut, '', {
             callback = function()
@@ -683,13 +672,9 @@ local set_shortcut = function(action, shortcut, mode, arg)
     elseif action == 'rename_current' then
         map(mode, shortcut, '', {
             callback = function()
-                if funcs.are_floats_hidden(funcs.current_float_group(), core.get_terminals()) then
-                    core.rename_current_tab()
-                else
-                    F.rename_current_pane()
-                end
+                core.rename_current_pane()
             end,
-            desc = 'Renames the current tab or float',
+            desc = 'Renames the current pane',
             action = action,
             arg = arg,
         })

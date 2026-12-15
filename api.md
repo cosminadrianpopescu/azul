@@ -569,14 +569,13 @@ See all the possible actions in the main page.
 Just as `on`, but the callback will not be removed by clear functions. The
 callback will be called for all the duration of the vesper session.
 
-#### rename_floating_pane
+#### rename_pane
 
 **Parameters**:
 
 * pane The pane to rename
 
-Renames the floating pane in arguments. If the pane passed is not a floating
-pane, it will throw an error.
+Renames the pane in arguments.
 
 #### rename_current_pane
 

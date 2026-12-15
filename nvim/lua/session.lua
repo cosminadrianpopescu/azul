@@ -180,8 +180,11 @@ L.rebuild_tab_history = function(histories, i, j)
             t.cwd = get_cwd(panel_id, histories)
             table.insert(core.get_terminals(), t)
         end
-        if (j ~= 1 or i ~= 1) and operation == 'create' then
-            vim.api.nvim_command('$tabnew')
+        local buf
+        if operation == 'create' then
+            local command = ((i ~= 1 or j ~= 1) and '$tabnew') or ''
+            buf = core.new_tab_buf(command)
+            -- vim.api.nvim_command('$tabnew')
         end
         t.tab_id = vim.api.nvim_list_tabpages()[vim.fn.tabpagenr()]
         TABS.set_var(0, 'vesper_tab_id', t.tab_id)
@@ -193,10 +196,10 @@ L.rebuild_tab_history = function(histories, i, j)
                 vim.api.nvim_win_set_buf(t.win_id, c.buffer)
                 t.buf = c.buffer
             else
-                t.buf = vim.fn.bufnr('%')
+                t.buf = buf
             end
         else
-            t.buf = vim.api.nvim_create_buf(false, true)
+            t.buf = buf
             if t.win_id ~= nil then
                 vim.api.nvim_win_set_buf(t.win_id, t.buf)
             end

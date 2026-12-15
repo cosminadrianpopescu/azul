@@ -71,13 +71,14 @@ local undo_tab = function(rec)
         end)
     end)
     core.stop_updating_titles()
+    local buf
     if rec.term.tab_page ~= 1 then
         vim.api.nvim_command('tabn' .. (rec.term.tab_page - 1))
-        vim.api.nvim_command('tabnew')
+        buf = core.new_tab_buf('tabnew')
     else
-        vim.api.nvim_command('0tabnew')
+        buf = core.new_tab_buf('0tabnew')
     end
-    core.open(vim.fn.bufnr('%'), {cwd = rec.term.cwd, remote_command = R.get_remote_command(rec.term.remote_info)})
+    core.open(buf, {cwd = rec.term.cwd, remote_command = R.get_remote_command(rec.term.remote_info)})
 end
 
 local undo_split = function(rec)
@@ -172,6 +173,7 @@ end
 
 M.undo = function()
     local rec = table.remove(undo_list, #undo_list)
+    core.enter_mode('t')
     if rec == nil then
         ERRORS.warning("Nothing to undo")
         return

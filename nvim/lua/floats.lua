@@ -104,6 +104,7 @@ M.open_float = function(options)
         _opts[k] = v
     end
     vim.api.nvim_open_win(buf, true, _opts)
+    vim.bo[buf].filetype = 'vesper_float_terminal'
     core.open(buf, options)
     if not suspended then
         ERRORS.defer(1, function()
@@ -200,31 +201,6 @@ M.position_current_float = function(where)
     vim.api.nvim_win_set_config(0, conf)
     core.refresh_win_config(t)
     EV.trigger_event('FloatMoved', {t})
-end
-
-M.rename_floating_pane = function(pane)
-    if pane == nil then
-        return
-    end
-    if not funcs.is_float(pane) then
-        ERRORS.throw('You can only rename floating panes')
-    end
-    local def = funcs.get_float_title(pane)
-    core.user_input({title = "Pane new name: ", default = def}, function(result)
-        if result == '' then
-            pane.overriden_title = nil
-            TABS.del_var(core.get_global_tab_id(), 'vesper_tab_title_overriden')
-        elseif result ~= nil then
-            pane.vesper_placeholders = nil
-            pane.overriden_title = result
-        end
-        core.update_titles()
-    end, true)
-end
-
-M.rename_current_pane = function()
-    local buf = vim.fn.bufnr()
-    M.rename_floating_pane(funcs.find(function(t) return funcs.get_real_buffer(t) == buf end, core.get_terminals()))
 end
 
 M.toggle_fullscreen = function(t)

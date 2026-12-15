@@ -345,9 +345,26 @@ local OnTermClose = function(ev)
     if #terminals == 0 then
         return
     end
+
+    local tab_is_empty = function(tab_id)
+        return funcs.find(function(t2)
+            return t2.tab_id == tab_id and not funcs.is_float(t2)
+        end, terminals) == nil
+    end
+
     if t ~= nil then
         if funcs.find(function(t2) return t2.win_id == t.win_id end, terminals) == nil then
             funcs.safe_close_window(t.win_id)
+            if not funcs.is_float(t) and tab_is_empty(t.tab_id) then
+                for _, id in ipairs(vim.api.nvim_tabpage_list_wins(t.vim_tab_id)) do
+                    funcs.safe_close_window(id)
+                end
+            end
+            -- local tab_id = vim.api.nvim_list_tabpages()[t.tab_page]
+            -- if funcs.find(function(t2) return not t2.vim_tab_id == tab_id end, terminals) == nil then
+            --   vim.fn.win_getid(vim.fn.bufwinnr(funcs.get_real_buffer(t)))
+            --   funcs.safe_close_window(vim.fn.win_getid())
+            -- end
         else
             vim.api.nvim_command('bnext')
         end
@@ -439,6 +456,9 @@ end
 
 cmd({'VimResized'}, {
     pattern = "*", callback = function()
+        if funcs.is_marionette() then
+            return
+        end
         for _, t in ipairs(terminals) do
             if not funcs.is_float(t) then
                 local geometry = get_tab_geometry()
@@ -707,15 +727,13 @@ cmd({'WinEnter'}, {
             if is_suspended or is_user_editing then
                 return
             end
-            local t = funcs.find(function(t) return t.win_id == vim.fn.win_getid() end, terminals)
-            if t == nil
-                or vim.api.nvim_get_option_value('buflisted', {buf = t.buf}) == false
-            then
-                vim.cmd('wincmd w')
-                return
-            end
 
             ERRORS.defer(1, function()
+                if vim.api.nvim_win_get_config(0).relative == '' and vim.o.filetype ~= 'VesperRemoteTerm' then
+                    vim.cmd('wincmd w')
+                    return
+                end
+
                 ev.buf = vim.fn.bufnr('%')
                 local buftype = vim.api.nvim_get_option_value('buftype', {buf = ev.buf})
                 local filetype = vim.api.nvim_get_option_value('filetype', {buf = ev.buf})
@@ -942,13 +960,14 @@ end
 
 M.new_tab_buf = function(cmd)
     if cmd ~= nil then
-        vim.api.nvim_command('tabnew')
+        vim.api.nvim_command(cmd)
     end
     local geometry = get_tab_geometry()
     local config = vim.tbl_extend('keep', geometry, {title = 'TERM'})
     -- vim.bo.hidden = true
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_open_win(buf, true, config)
+    vim.bo[buf].filetype = 'vesper_terminal'
     return buf
 end
 
@@ -1330,6 +1349,7 @@ M.override_terminal = function(t, cmd, on_finish)
     M.suspend()
     local buf = vim.api.nvim_create_buf(false, true)
     t.overriding_buf = buf
+    vim.api.nvim_set_option_value('filetype', 'vesper_editor', {buf = buf})
     vim.api.nvim_win_set_buf(t.win_id, buf)
     local on_exit = function()
         M.suspend()
@@ -1559,6 +1579,28 @@ end
 
 M.find_key_map = function(m, ls)
     return funcs.find(function(_m) return _m.m == m and funcs.compare_shortcuts(_m.ls, ls) end, mode_mappings)
+end
+
+M.rename_pane = function(pane)
+    if pane == nil then
+        return
+    end
+    local def = funcs.get_float_title(pane)
+    M.user_input({title = "Pane new name: ", default = def}, function(result)
+        if result == '' then
+            pane.overriden_title = nil
+            TABS.del_var(M.get_global_tab_id(), 'vesper_tab_title_overriden')
+        elseif result ~= nil then
+            pane.vesper_placeholders = nil
+            pane.overriden_title = result
+        end
+        M.update_titles()
+    end, true)
+end
+
+M.rename_current_pane = function()
+    local buf = vim.fn.bufnr()
+    M.rename_pane(funcs.find(function(t) return funcs.get_real_buffer(t) == buf end, M.get_terminals()))
 end
 
 EV.persistent_on('PaneChanged', function(args)
