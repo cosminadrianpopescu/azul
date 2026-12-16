@@ -2,7 +2,6 @@ local funcs = require('functions')
 local core = require('core')
 local options = require('options')
 local EV = require('events')
-local TABS = require('tab_vars')
 local ERRORS = require('error_handling')
 
 local current_group = nil

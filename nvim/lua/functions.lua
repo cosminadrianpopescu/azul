@@ -256,7 +256,7 @@ local are_floats_hidden = function(group, terminals)
 end
 
 local get_float_title = function(t)
-    return t.overriden_title or options.float_pane_title
+    return t.overriden_title or options.pane_title
 end
 
 --- Returns the reomote state of a pane (nil means the pane is not a remote pane). If the pane is remote, it will

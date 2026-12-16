@@ -10,7 +10,6 @@ local ERRORS = require('error_handling')
 
 local M = {}
 
-local current_terminal = nil
 local current_mode = nil
 
 local get_provider = nil
@@ -309,6 +308,7 @@ M.create_tab_remote = function()
 end
 
 EV.persistent_on('ModeChanged', function(args)
+    local current_terminal = core.get_current_terminal()
     current_mode = args[2]
     if current_mode == 'c' or current_terminal == nil or current_terminal.remote_info == nil or funcs.remote_state(current_terminal) == 'disconnected' then
         return
@@ -329,10 +329,6 @@ end)
 
 EV.persistent_on('RemoteDisconnected', function(args)
     remote_disconnected(args[1])
-end)
-
-EV.persistent_on('PaneChanged', function(args)
-    current_terminal = args[1]
 end)
 
 EV.persistent_on('VesperConnected', function()
@@ -441,6 +437,7 @@ M.register_remote_profile = function(name, opts)
 end
 
 MAP.add_key_parser(function(key)
+    local current_terminal = core.get_current_terminal()
     if current_mode == 'c' or vim.fn.mode() == 'c' or current_terminal == nil or current_terminal.remote_info == nil or vim.b.filetype == 'TelescopePrompt' then
         return false
     end
@@ -453,6 +450,10 @@ MAP.add_key_parser(function(key)
                 M.remote_reconnect(current_terminal)
             end
         end)
+        return true
+    end
+
+    if funcs.remote_state(current_terminal) == 'disconnected' and core.current_mode() == 't' and key == ':' then
         return true
     end
 

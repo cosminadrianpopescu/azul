@@ -108,9 +108,11 @@ local remove_term_buf = function(buf)
 end
 
 local get_tab_geometry = function()
+    local b = M.get_border()
+    local height_pad = (b ~= 'none' and 3) or 1
     return {
-        width = vim.o.columns, height = vim.o.lines - options.cmdheight - 3, col = 0, row = 0,
-        focusable = true, zindex = 1, border = 'rounded', relative = 'editor', style = 'minimal'
+        width = vim.o.columns, height = vim.o.lines - options.cmdheight - height_pad, col = 0, row = 0,
+        focusable = true, zindex = 1, border = b, relative = 'editor', style = 'minimal'
     }
 end
 
@@ -584,7 +586,7 @@ local update_title_for_panes = function(i, floats, when_finished, me)
 end
 
 M.update_titles = function(callback)
-    if updating_titles or not is_vesper_started then
+    if updating_titles or not is_vesper_started or funcs.is_marionette() then
         return
     end
 
@@ -595,9 +597,8 @@ M.update_titles = function(callback)
         end
     end
     updating_titles = true
-    local floats = funcs.get_visible_panes(terminals)
     update_title_for_tabs(1, vim.api.nvim_list_tabpages(), function()
-        update_title_for_panes(1, floats, finished, update_title_for_panes)
+        update_title_for_panes(1, terminals, finished, update_title_for_panes)
     end, update_title_for_tabs)
 end
 
@@ -963,8 +964,7 @@ M.new_tab_buf = function(cmd)
         vim.api.nvim_command(cmd)
     end
     local geometry = get_tab_geometry()
-    local config = vim.tbl_extend('keep', geometry, {title = 'TERM'})
-    -- vim.bo.hidden = true
+    local config = vim.tbl_extend('keep', geometry, {title = '...'})
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_open_win(buf, true, config)
     vim.bo[buf].filetype = 'vesper_terminal'
@@ -1601,6 +1601,15 @@ end
 M.rename_current_pane = function()
     local buf = vim.fn.bufnr()
     M.rename_pane(funcs.find(function(t) return funcs.get_real_buffer(t) == buf end, M.get_terminals()))
+end
+
+M.get_border = function()
+    local f = options.pane_frame
+    if f == 'single' or f == 'double' or f == 'rounded' or f == 'solid' or f == 'shadow' then
+        return f
+    end
+
+    return 'none'
 end
 
 EV.persistent_on('PaneChanged', function(args)

@@ -15,7 +15,7 @@ local M = {
     passthrough_escape = '<C-\\><C-s>',
     modifer_timeout = 500,
     use_cheatsheet = true,
-    float_pane_title = ':term_title:',
+    pane_title = ':term_title:',
     tab_title = 'Tab :tab_n:',
     opacity = 0,
     use_lualine = true,
@@ -28,6 +28,7 @@ local M = {
     undo_restore_cmd = 'cat',
     strict_scroll = true,
     auto_scroll = false,
+    pane_frame = 'rounded',
 }
 
 M.set_option = function(key, value)

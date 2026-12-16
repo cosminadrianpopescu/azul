@@ -680,7 +680,7 @@ or the action directly, for the `emacs` workflow. For more info see the
   100 - fully transparent (default 0)
 * **tab_title** The default tab title. See the [placeholders](#placeholders)
   section (default `Tab :tab_n:`)
-* **float_pane_title** The default float pane title. See the
+* **pane_title** The default float pane title. See the
   [placeholders](#placeholders) section (default `:term_title:`)
 * **use_lualine** If true, then use the current lunaline theme for the
   statusbar. In case you want to use your own statusbar `nvim` plugin, or a
@@ -710,6 +710,10 @@ or the action directly, for the `emacs` workflow. For more info see the
   the modifier, if then you select something else than a shortcut defined in
   `modifier` mode `vesper` will automatically switch to `SCROLL/FIND` mode
   (default `false`)
+* **pane_frame** If not `none`, then the panes will be frames with a border
+  according to this setting. Possible values are `none`, `single`, `double`,
+  `rounded`, `solid`, `shadow`. See
+  [here](https://neovim.io/doc/user/options/#'winborder') (default `rounded`)
 
 **Note**:
 
