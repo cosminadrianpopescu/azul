@@ -1,6 +1,6 @@
 local core = require('core')
 local ERRORS = require('error_handling')
-local funcs = require('functions')
+local INS = require('insert')
 local EV = require('events')
 
 local safe_put_text_to_buffer = function(buf, row, col, txt, after, me)
@@ -77,15 +77,15 @@ local function wininput(opts, on_confirm, win_opts)
     EV.trigger_event('UserInputPrompt')
     vim.api.nvim_set_option_value('winhighlight', 'Search:None', {win = win_id})
 
-    vim.cmd("startinsert")
+    INS.start_insert(true)
 
     vim.fn.timer_start(100, function()
         if default_text ~= '' then
             safe_put_text_to_buffer(buf, 0, 2, default_text, function()
-                vim.cmd("startinsert!") -- bang: go to end of line
+                INS.start_insert(true, true)
             end, safe_put_text_to_buffer)
             -- funcs.safe_put_text_to_buffer(buf, 0, 2, default_text, function()
-            --     vim.cmd("startinsert!") -- bang: go to end of line
+            --     INS.start_insert(true)
             -- end)
         end
     end)

@@ -7,17 +7,21 @@ local mode_before_disconnected = nil
 
 local M = {}
 local is_editing = false
+local timer_id = nil
 
-local start_insert = function(force)
-    if options.workflow == 'tmux' and not force then
-        return
+local start_insert = function(force, bang)
+    -- if options.workflow == 'tmux' and not force then
+    --     return
+    -- end
+    if timer_id ~= nil then
+        vim.fn.timer_stop(timer_id)
     end
-    vim.api.nvim_command('startinsert')
-end
-
-local do_start_insert = function()
-    ERRORS.defer(100, function()
-        start_insert(true)
+    timer_id = ERRORS.defer(25, function()
+        local cmd = 'startinsert'
+        if bang then
+            cmd = cmd .. '!'
+        end
+        vim.api.nvim_command(cmd)
     end)
 end
 
@@ -27,9 +31,9 @@ EV.persistent_on({
     'WinIdSet', 'ConfigReloaded', 'VesperConnected', 'LayoutRestored',
     'UndoFinished', 'FullscreenToggled', 'DirectoryChanged', 'RemoteStartedScroll',
     'CommandPaletteClosed',
-}, do_start_insert)
+}, start_insert)
 
-ERRORS.on_error(do_start_insert)
+ERRORS.on_error(start_insert)
 
 EV.persistent_on('TerminalAdded', function()
     if options.workflow ~= 'zellij' then
@@ -46,7 +50,7 @@ EV.persistent_on('LayoutSaved', function(args)
     if args[2] == true then
         return
     end
-    do_start_insert()
+    start_insert()
 end)
 
 EV.persistent_on('ModeChanged', function(args)
@@ -96,5 +100,7 @@ end)
 M.is_editing = function()
     return is_editing
 end
+
+M.start_insert = start_insert
 
 return M

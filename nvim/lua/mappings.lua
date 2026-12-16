@@ -183,7 +183,7 @@ local generic_key_handler = function()
             if funcs.compare_shortcuts(trans, "<C-c>") or funcs.compare_shortcuts(trans, "<esc>") then
                 reset()
                 ERRORS.defer(1, function()
-                    vim.api.nvim_command('startinsert')
+                    INS.start_insert(true)
                 end)
                 return ''
             end
@@ -195,7 +195,7 @@ local generic_key_handler = function()
                 core.send_to_current(options.modifier, true)
                 ERRORS.defer(1, function()
                     reset()
-                    vim.api.nvim_command('startinsert')
+                    INS.start_insert(true)
                 end)
                 return ''
             end
