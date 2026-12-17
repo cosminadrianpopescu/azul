@@ -2,6 +2,7 @@ local EV = require('events')
 local core = require('core')
 local options = require('options')
 local ERRORS = require('error_handling')
+local funcs = require('functions')
 
 local mode_before_disconnected = nil
 
@@ -9,10 +10,7 @@ local M = {}
 local is_editing = false
 local timer_id = nil
 
-local start_insert = function(force, bang)
-    -- if options.workflow == 'tmux' and not force then
-    --     return
-    -- end
+local start_insert = function(bang)
     if timer_id ~= nil then
         vim.fn.timer_stop(timer_id)
     end
@@ -27,7 +25,7 @@ end
 
 EV.persistent_on({
     'UserInputPrompt', 'UserInput', 'RemoteDisconnected', 'PaneClosed', 'Edit',
-    'VesperStarted', 'FloatOpened', 'RemoteReconnected', 'TabCreated', 'CommandSet',
+    'VesperStarted', 'FloatOpened', 'RemoteReconnected', 'CommandSet',
     'WinIdSet', 'ConfigReloaded', 'VesperConnected', 'LayoutRestored',
     'UndoFinished', 'FullscreenToggled', 'DirectoryChanged', 'RemoteStartedScroll',
     'CommandPaletteClosed',
@@ -43,7 +41,7 @@ EV.persistent_on('TerminalAdded', function()
 end)
 
 EV.persistent_on({'MouseClick', 'RemoteEndedScroll'}, function()
-    start_insert(true)
+    start_insert()
 end)
 
 EV.persistent_on('LayoutSaved', function(args)
@@ -59,7 +57,7 @@ EV.persistent_on('ModeChanged', function(args)
         return
     end
     ERRORS.defer(50, function()
-        start_insert(true)
+        start_insert()
     end)
 end)
 

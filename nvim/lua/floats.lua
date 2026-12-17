@@ -148,6 +148,9 @@ end
 
 M.move_current_float = function(dir, inc)
     local buf = vim.fn.bufnr()
+    if not funcs.is_float(core.get_current_terminal()) then
+        return
+    end
     local t = funcs.find(function(t) return funcs.get_real_buffer(t) == buf end, core.get_terminals())
     local conf = vim.api.nvim_win_get_config(0)
     if conf.relative == "" then return end

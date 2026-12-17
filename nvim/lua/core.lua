@@ -97,21 +97,106 @@ M.do_remove_term_buf = function(buf)
     terminals = vim.tbl_filter(function(t) return t.buf ~= buf end, terminals)
 end
 
+--- Gives the space of a closed embedded pane to its neighbours.
+--- @param closed terminals The closed pane (its win_config still holds its last geometry)
+--- @return boolean true if the space was redistributed
+local fill_closed_pane = function(closed)
+    if closed == nil or closed.win_config == nil or funcs.is_float(closed) then
+        return false
+    end
+
+    local pad = (M.get_border() ~= 'none' and 2) or 0
+
+    local num = function(v)
+        if type(v) == 'table' then
+            return v[false]
+        end
+        return v
+    end
+
+    -- outer rectangle (including border), end exclusive
+    local rect = function(cfg)
+        local col, row = num(cfg.col), num(cfg.row)
+        return {x1 = col, y1 = row, x2 = col + cfg.width + pad, y2 = row + cfg.height + pad}
+    end
+
+    local c = rect(closed.win_config)
+    local cw, ch = c.x2 - c.x1, c.y2 - c.y1
+
+    local panes = vim.tbl_filter(function(t)
+        return t ~= closed and t.tab_id == closed.tab_id and not funcs.is_float(t)
+            and t.win_config ~= nil and t.win_id ~= nil and vim.api.nvim_win_is_valid(t.win_id)
+    end, terminals)
+
+    local sides = {
+        { -- left neighbours grow to the right
+            touches = function(r) return r.x2 == c.x1 end, s1 = 'y1', s2 = 'y2',
+            grow = function(cfg) cfg.width = cfg.width + cw end,
+        },
+        { -- upper neighbours grow down
+            touches = function(r) return r.y2 == c.y1 end, s1 = 'x1', s2 = 'x2',
+            grow = function(cfg) cfg.height = cfg.height + ch end,
+        },
+        { -- right neighbours grow to the left
+            touches = function(r) return r.x1 == c.x2 end, s1 = 'y1', s2 = 'y2',
+            grow = function(cfg) cfg.col = c.x1; cfg.width = cfg.width + cw end,
+        },
+        { -- lower neighbours grow up
+            touches = function(r) return r.y1 == c.y2 end, s1 = 'x1', s2 = 'x2',
+            grow = function(cfg) cfg.row = c.y1; cfg.height = cfg.height + ch end,
+        },
+    }
+
+    for _, side in ipairs(sides) do
+        local candidates = {}
+        local covered = 0
+        local valid = true
+        for _, t in ipairs(panes) do
+            local r = rect(t.win_config)
+            -- touches the edge and overlaps the closed pane along it
+            if side.touches(r) and r[side.s1] < c[side.s2] and r[side.s2] > c[side.s1] then
+                if r[side.s1] < c[side.s1] or r[side.s2] > c[side.s2] then
+                    valid = false -- sticks out past the closed pane; growing it would overlap
+                    break
+                end
+                covered = covered + (r[side.s2] - r[side.s1])
+                table.insert(candidates, t)
+            end
+        end
+
+        if valid and #candidates > 0 and covered == c[side.s2] - c[side.s1] then
+            for _, t in ipairs(candidates) do
+                local cfg = vim.tbl_extend('force', {}, t.win_config)
+                cfg.col, cfg.row = num(cfg.col), num(cfg.row)
+                side.grow(cfg)
+                vim.api.nvim_win_set_config(t.win_id, {
+                    relative = 'editor', row = cfg.row, col = cfg.col,
+                    width = cfg.width, height = cfg.height,
+                })
+                M.refresh_win_config(t)
+            end
+            return true
+        end
+    end
+
+    return false
+end
+
 --- Removes a terminal buffer and quits if it's the last one
 --- @param buf number Buffer ID to remove
 local remove_term_buf = function(buf)
     M.do_remove_term_buf(buf)
     if quit_on_last and (#terminals == 0 or #vim.tbl_filter(function(t) return funcs.is_float(t) == false end, terminals) == 0) then
         do_exit()
-        vim.api.nvim_command('quit!')
+        vim.api.nvim_command('quitall!')
     end
 end
 
 local get_tab_geometry = function()
     local b = M.get_border()
-    local height_pad = (b ~= 'none' and 3) or 1
+    local border_pad = (b ~= 'none' and 2) or 0
     return {
-        width = vim.o.columns, height = vim.o.lines - options.cmdheight - height_pad, col = 0, row = 0,
+        width = vim.o.columns - border_pad, height = vim.o.lines - options.cmdheight - border_pad - 1, col = 0, row = 0,
         focusable = true, zindex = 1, border = b, relative = 'editor', style = 'minimal'
     }
 end
@@ -173,6 +258,14 @@ end
 --- @param tab_id number The tab ID
 M.select_current_pane = function(tab_id)
     local t = funcs.find(function(t) return t.current_selected_pane end, L.terms_by_tab_id(tab_id))
+    if t == nil then
+        t = L.terms_by_tab_id(tab_id)[1]
+        for _, t2 in ipairs(L.terms_by_tab_id(tab_id)) do
+            if t2.last_access > t.last_access then
+                t = t2
+            end
+        end
+    end
     if t == nil then
         return
     end
@@ -279,9 +372,9 @@ M.open = function(buf, opts)
     local do_on_enter = buf == nil
     local _buf = buf
     if M.term_by_buf_id(vim.fn.bufnr('%')) ~= nil and _buf == nil then
-        _buf = M.new_tab_buf('$tabnew')
+        _buf = M.new_pane_buf('$tabnew')
     elseif _buf == nil then
-        _buf = M.new_tab_buf()
+        _buf = M.new_pane_buf()
     end
     local environment = require('environment').get_environment()
     environment['VIM'] = ''
@@ -344,6 +437,11 @@ local OnTermClose = function(ev)
     end
     H.add_to_history(M.term_by_buf_id(ev.buf), "close", nil, t.tab_id)
     remove_term_buf(ev.buf)
+
+    if not funcs.is_float(t) then
+        fill_closed_pane(t)
+    end
+
     if #terminals == 0 then
         return
     end
@@ -376,8 +474,12 @@ local OnTermClose = function(ev)
     end
     EV.trigger_event("PaneClosed", {t})
     ERRORS.defer(1, function()
-        ev.buf = vim.fn.bufnr()
-        OnEnter(ev)
+        if not funcs.are_floats_hidden(funcs.current_float_group(), terminals) then
+            return
+        end
+        M.select_current_pane(TABS.get_var(0, 'vesper_tab_id'))
+        -- ev.buf = vim.fn.bufnr()
+        -- OnEnter(ev)
     end)
 end
 
@@ -876,16 +978,16 @@ end
 --- @param dir string Direction (left, right, up, down)
 --- @param group string|nil Float group
 M.select_next_pane = function(dir, group)
-    if funcs.are_floats_hidden(group, terminals) then
-        local which = (dir == "left" and 'h') or (dir == 'right' and 'l') or (dir == 'up' and 'k') or (dir == 'down' and 'j') or ''
-        ERRORS.defer(1, function()
-            vim.api.nvim_command('wincmd ' .. which)
-            ERRORS.defer(1, function()
-                M.update_titles()
-            end)
-        end)
-        return
-    end
+    -- if funcs.are_floats_hidden(group, terminals) then
+    --     local which = (dir == "left" and 'h') or (dir == 'right' and 'l') or (dir == 'up' and 'k') or (dir == 'down' and 'j') or ''
+    --     ERRORS.defer(1, function()
+    --         vim.api.nvim_command('wincmd ' .. which)
+    --         ERRORS.defer(1, function()
+    --             M.update_titles()
+    --         end)
+    --     end)
+    --     return
+    -- end
 
     local crt = M.get_current_terminal()
     local found = nil
@@ -895,7 +997,13 @@ M.select_next_pane = function(dir, group)
     local factor = ((dir == "left" or dir == "up") and 1) or -1
     local c1 = get_row_or_col(crt, check1) * factor
     local c2 = get_row_or_col(crt, check2)
-    for _, t in ipairs(vim.tbl_filter(function(t) return t ~= crt and funcs.is_float(t) and t.win_id ~= nil end, terminals)) do
+    local terms
+    if funcs.are_floats_hidden(group, terminals) then
+        terms = vim.tbl_filter(function(t) return t.tab_id == crt.tab_id and not funcs.is_float(t) and t.win_id ~= nil end, terminals)
+    else
+        terms = vim.tbl_filter(function(t) return t ~= crt and funcs.is_float(t) and t.win_id ~= nil end, terminals)
+    end
+    for _, t in ipairs(terms) do
         local t1 = get_row_or_col(t, check1) * factor
         local t2 = get_row_or_col(t, check2)
         if found == nil and t1 >= c1 then
@@ -959,11 +1067,13 @@ M.send_to_current = function(data, escape)
     M.send_to_buf(t.buf, data, escape)
 end
 
-M.new_tab_buf = function(cmd)
+M.new_pane_buf = function(cmd, geometry)
     if cmd ~= nil then
         vim.api.nvim_command(cmd)
     end
-    local geometry = get_tab_geometry()
+    if geometry == nil then
+        geometry = get_tab_geometry()
+    end
     local config = vim.tbl_extend('keep', geometry, {title = '...'})
     local buf = vim.api.nvim_create_buf(true, false)
     vim.api.nvim_open_win(buf, true, config)
@@ -976,25 +1086,43 @@ end
 --- @param t terminals Terminal context
 --- @param dir string Direction (left, right, up, down)
 M.create_split = function(t, dir)
-    local cmd = 'new'
+    local g = vim.tbl_extend('keep', {}, t.win_config)
+    local new_g = {}
+
+    local pad = (M.get_border() ~= 'none' and 2) or 0
+
     if dir == 'left' or dir == 'right' then
-        cmd = 'v' .. cmd
+        g.width = math.ceil((g.width - pad) / 2)
+        if pad ~= 0 then
+            g.width = g.width - 1
+        end
+        new_g.width = t.win_config.width - g.width - pad
+        new_g.height = g.height
+        if dir == 'right' then
+            new_g.col = g.col + g.width + pad
+        else
+            new_g.col = g.col
+            g.col = new_g.col + new_g.width + pad
+        end
+        new_g.row = g.row
+    else
+        g.height = math.ceil(g.height / 2)
+        if pad ~= 0 then
+            g.height = g.height - 1
+        end
+        new_g.height = t.win_config.height - g.height - pad
+        new_g.width = g.width
+        if dir == 'down' then
+            new_g.row = g.row + g.height + pad
+        else
+            new_g.row = g.row
+            g.row = new_g.row + new_g.height + pad
+        end
+        new_g.col = g.col
     end
 
-    local splitright = vim.o.splitright
-    local splitbelow = vim.o.splitbelow
-
-    if dir == 'right' then
-        vim.o.splitright = true
-    end
-
-    if dir == 'down' then
-        vim.o.splitbelow = true
-    end
-
-    vim.api.nvim_command(cmd)
-    vim.o.splitright = splitright
-    vim.o.splitbelow = splitbelow
+    t.win_config = vim.tbl_extend('keep', g, t.win_config)
+    return vim.tbl_extend('keep', new_g, get_tab_geometry())
 end
 
 --- Splits the current pane in the given direction
@@ -1008,8 +1136,9 @@ M.split = function(dir, remote_command, cwd)
         return
     end
     H.add_to_history(M.term_by_buf_id(vim.fn.bufnr("%")), "split", {dir}, t.tab_id)
-    M.create_split(t, dir)
-    M.open(vim.fn.bufnr('%'), {remote_command = remote_command, cwd = cwd or vim.fn.getcwd()})
+    local new_g = M.create_split(t, dir)
+    local buf = M.new_pane_buf(nil, new_g)
+    M.open(buf, {remote_command = remote_command, cwd = cwd or vim.fn.getcwd()})
     ERRORS.defer(1, function()
         M.update_titles()
     end)

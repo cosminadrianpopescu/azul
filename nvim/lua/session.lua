@@ -183,7 +183,7 @@ L.rebuild_tab_history = function(histories, i, j)
         local buf
         if operation == 'create' then
             local command = ((i ~= 1 or j ~= 1) and '$tabnew') or ''
-            buf = core.new_tab_buf(command)
+            buf = core.new_pane_buf(command)
             -- vim.api.nvim_command('$tabnew')
         end
         t.tab_id = vim.api.nvim_list_tabpages()[vim.fn.tabpagenr()]

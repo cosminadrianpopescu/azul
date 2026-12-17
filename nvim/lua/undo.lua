@@ -74,9 +74,9 @@ local undo_tab = function(rec)
     local buf
     if rec.term.tab_page ~= 1 then
         vim.api.nvim_command('tabn' .. (rec.term.tab_page - 1))
-        buf = core.new_tab_buf('tabnew')
+        buf = core.new_pane_buf('tabnew')
     else
-        buf = core.new_tab_buf('0tabnew')
+        buf = core.new_pane_buf('0tabnew')
     end
     core.open(buf, {cwd = rec.term.cwd, remote_command = R.get_remote_command(rec.term.remote_info)})
 end

@@ -77,12 +77,12 @@ local function wininput(opts, on_confirm, win_opts)
     EV.trigger_event('UserInputPrompt')
     vim.api.nvim_set_option_value('winhighlight', 'Search:None', {win = win_id})
 
-    INS.start_insert(true)
+    INS.start_insert()
 
     vim.fn.timer_start(100, function()
         if default_text ~= '' then
             safe_put_text_to_buffer(buf, 0, 2, default_text, function()
-                INS.start_insert(true, true)
+                INS.start_insert(true)
             end, safe_put_text_to_buffer)
             -- funcs.safe_put_text_to_buffer(buf, 0, 2, default_text, function()
             --     INS.start_insert(true)
