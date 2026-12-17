@@ -88,19 +88,21 @@ local undo_split = function(rec)
         ERRORS.warning("The terminal from which to split could not be found")
         return
     end
-    EV.single_shot('PaneChanged', function(args)
-        core.copy_terminal_properties(rec.term, args[1], true)
-        ERRORS.defer(1, function()
-            restore_lines(args[1].buf, rec)
-            local history = H.get_history()
-            if #history > 0 then
-                history[#history].to = rec.create.to
-            end
-            finish()
+    EV.single_shot('PaneChanged', function()
+        EV.single_shot('PaneChanged', function(args)
+            core.copy_terminal_properties(rec.term, args[1], true)
+            ERRORS.defer(1, function()
+                restore_lines(args[1].buf, rec)
+                local history = H.get_history()
+                if #history > 0 then
+                    history[#history].to = rec.create.to
+                end
+                finish()
+            end)
         end)
+        core.split(rec.create.params[1], R.get_remote_command(rec.term.remote_info))
     end)
     core.select_pane(t.buf)
-    core.split(rec.create.params[1], R.get_remote_command(rec.term.remote_info))
 end
 
 local undo_float = function(rec)

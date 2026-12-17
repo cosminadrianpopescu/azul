@@ -261,7 +261,9 @@ M.select_current_pane = function(tab_id)
     if t == nil then
         t = L.terms_by_tab_id(tab_id)[1]
         for _, t2 in ipairs(L.terms_by_tab_id(tab_id)) do
-            if t2.last_access > t.last_access then
+            local v1 = (t.last_access ~= nil and t.last_access) or 0
+            local v2 = (t2.last_access ~= nil and t2.last_access) or 0
+            if v1 > v2 then
                 t = t2
             end
         end

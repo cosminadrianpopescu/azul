@@ -184,7 +184,6 @@ L.rebuild_tab_history = function(histories, i, j)
         if operation == 'create' then
             local command = ((i ~= 1 or j ~= 1) and '$tabnew') or ''
             buf = core.new_pane_buf(command)
-            -- vim.api.nvim_command('$tabnew')
         end
         t.tab_id = vim.api.nvim_list_tabpages()[vim.fn.tabpagenr()]
         TABS.set_var(0, 'vesper_tab_id', t.tab_id)
@@ -230,6 +229,9 @@ L.rebuild_tab_history = function(histories, i, j)
         end
         core.select_pane(t.buf)
         core.create_split(t, h.params[1])
+        local new_g = core.create_split(t, h.params[1])
+        local buf = core.new_pane_buf(nil, new_g)
+        core.open(buf)
         H.add_to_history(t, 'split', {h.params[1]}, t.tab_id)
         local history = H.get_history()
         history[#history].to = h.to
@@ -350,25 +352,25 @@ M.restore_layout = function(where, callback)
         core.start_updating_titles()
         core.update_titles()
         can_save_layout = true
-        for _, t in pairs(core.get_terminals()) do
-            t.is_current = false
-            t.current_selected_pane = false
-        end
-        if h.current then
-            if h.current.tab_page ~= nil then
-                core.select_tab(h.current.tab_page)
-            end
-            local t = term_by_vesper_win_id(h.current.vesper_win_id)
-            t.is_current = true
-            t.current_selected_pane = true
-            if not funcs.is_float(t) then
-                F.hide_floats()
-            end
-            ERRORS.defer(1, function()
-                core.select_pane(t.buf)
-            end)
-        end
-        core.enter_mode('t')
+        -- for _, t in pairs(core.get_terminals()) do
+        --     t.is_current = false
+        --     t.current_selected_pane = false
+        -- end
+        -- if h.current then
+        --     if h.current.tab_page ~= nil then
+        --         core.select_tab(h.current.tab_page)
+        --     end
+        --     local t = term_by_vesper_win_id(h.current.vesper_win_id)
+        --     t.is_current = true
+        --     t.current_selected_pane = true
+        --     if not funcs.is_float(t) then
+        --         F.hide_floats()
+        --     end
+        --     ERRORS.defer(1, function()
+        --         core.select_pane(t.buf)
+        --     end)
+        -- end
+        -- core.enter_mode('t')
     end, function(err)
         ERRORS.warning('There was an error trying to restore the session ' .. where .. ". Started with a clean session. The autosave has been disabled")
         options.autosave = 'never'

@@ -124,8 +124,8 @@ end)
 M.single_shot = function(ev, callback)
     local id
     id = add_event(ev, function(args)
-        callback(args)
         M.clear_event(ev, id)
+        callback(args)
     end, events)
 end
 
