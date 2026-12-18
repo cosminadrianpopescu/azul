@@ -361,6 +361,8 @@ end
 --- @field env? table A list of key/values to represent the environment variables to be set fo the new terminal
 --- @field callback? function If set, then the callback will be called everytime for a new line in the terminal
 --- @field remote_command? string If set, then open the tab remotely by using the command indicated
+--- @field command? string If set, the terminal will be opened running the indicated command
+--- @field on_exit? function If set the callback to be called when the pane finishes running
 
 --- Opens a new terminal in the current window
 ---
@@ -394,6 +396,7 @@ M.open = function(buf, opts)
     local _opts = {
         cwd = cwd,
         env = environment,
+        on_exit = opts.on_exit
     }
 
     if opts.callback ~= nil then
@@ -406,7 +409,7 @@ M.open = function(buf, opts)
     end
 
     local do_open = function()
-        local cmd = (opts.remote_command == nil and {vim.o.shell}) or opts.remote_command
+        local cmd = (opts.remote_command == nil and opts.command or {vim.o.shell}) or opts.remote_command
         if not is_vesper_started and opts.remote_command == nil then
             ERRORS.try_execute(function()
                 vim.fn.termopen(cmd, _opts)
@@ -1127,20 +1130,27 @@ M.create_split = function(t, dir)
     return vim.tbl_extend('keep', new_g, get_tab_geometry())
 end
 
+--- @class split_options
+--- @field dir string Direction (left, right, up, down)
+--- @field remote_command string|nil Remote command to execute
+--- @field cwd string|nil Current working directory
+--- @field command string If set, the command to open in the new split
+---
 --- Splits the current pane in the given direction
---- @param dir string Direction (left, right, up, down)
---- @param remote_command string|nil Remote command to execute
---- @param cwd string|nil Current working directory
-M.split = function(dir, remote_command, cwd)
+--- @param opts split_options If set, the command to open in the new split
+M.split = function(opts)
+    if opts == nil then
+        opts = {}
+    end
     local t = M.get_current_terminal()
     if funcs.is_float(t) then
-        ERRORS.warning("You can only split an embeded pane", nil)
+        ERRORS.warning("You can only split an embeded pane")
         return
     end
-    H.add_to_history(M.term_by_buf_id(vim.fn.bufnr("%")), "split", {dir}, t.tab_id)
-    local new_g = M.create_split(t, dir)
+    H.add_to_history(M.term_by_buf_id(vim.fn.bufnr("%")), "split", {opts.dir}, t.tab_id)
+    local new_g = M.create_split(t, opts.dir)
     local buf = M.new_pane_buf(nil, new_g)
-    M.open(buf, {remote_command = remote_command, cwd = cwd or vim.fn.getcwd()})
+    M.open(buf, {remote_command = opts.remote_command, cwd = opts.cwd or vim.fn.getcwd(), command = opts.command})
     ERRORS.defer(1, function()
         M.update_titles()
     end)
@@ -1480,7 +1490,7 @@ M.override_terminal = function(t, cmd, on_finish)
     M.suspend()
     local buf = vim.api.nvim_create_buf(false, true)
     t.overriding_buf = buf
-    vim.api.nvim_set_option_value('filetype', 'vesper_editor', {buf = buf})
+    vim.api.nvim_set_option_value('filetype', 'vesper_override', {buf = buf})
     vim.api.nvim_win_set_buf(t.win_id, buf)
     local on_exit = function()
         M.suspend()

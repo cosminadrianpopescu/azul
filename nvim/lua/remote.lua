@@ -289,7 +289,7 @@ end
 
 M.split_remote = function(force, dir)
     parse_remote_connection(force, function(info)
-        core.split(dir, M.get_remote_command(info))
+        core.split({dir = dir, remote_command = M.get_remote_command(info)})
     end)
 end
 

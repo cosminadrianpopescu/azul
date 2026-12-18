@@ -120,6 +120,14 @@ local set_hjkl_shortcuts = function(key, dir, mode, callback)
     })
 end
 
+local set_hjkl_split = function(key, dir, mode, callback)
+    map(mode, key, '', {
+        callback = function()
+            callback({dir = dir})
+        end,
+    })
+end
+
 local set_tabs_shortcuts = function(key, where)
     map('T', key, '', {
         callback = function()
@@ -138,11 +146,11 @@ local set_panel_shortcuts = function(key, dir)
 end
 
 local set_panel_split_shortcuts = function(key, dir)
-    set_hjkl_shortcuts(key, dir, 'p', vesper.split)
+    set_hjkl_split(key, dir, 'p', vesper.split)
 end
 
 local set_split_shortcuts = function(key, dir)
-    set_hjkl_shortcuts(key, dir, 's', vesper.split)
+    set_hjkl_split(key, dir, 's', vesper.split)
 end
 
 local set_resize_shortcuts = function(key, which)

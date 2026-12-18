@@ -16,9 +16,9 @@ local M = {}
 
 local buffer_lines = {}
 
-local restore_lines = function(buf, rec)
+local retrieve_lines = function(rec)
     if rec.term.remote_info ~= nil then
-        return
+        return {}
     end
     local lines = (rec and rec.lines) or {}
     local i = #lines
@@ -30,17 +30,27 @@ local restore_lines = function(buf, rec)
             i = 0
         end
     end
-    if #lines == 0 or options.undo_restore_cmd == nil or options.undo_restore_cmd == '' then
-        return
+
+    return lines
+end
+
+local create_restore_script = function(rec)
+    local lines = retrieve_lines(rec)
+    local file1 = os.tmpname()
+    local file2 = os.tmpname()
+
+    local script_lines = {}
+    local remote_cmd = R.get_remote_command(rec.term.remote_info)
+
+    if #lines > 0 and options.undo_restore_cmd ~= nil and options.undo_restore_cmd ~= '' and remote_cmd == nil then
+        FILES.write_file(file1, funcs.join(lines, '\n') .. '\n')
+        table.insert(script_lines, options.undo_restore_cmd .. ' ' .. file1)
     end
-    local file = os.tmpname()
-    FILES.write_file(file, funcs.join(lines, '\n'))
-    ERRORS.defer(200, function()
-        core.send_to_buf(buf, options.undo_restore_cmd .. ' ' .. file .. '<cr>', true)
-        ERRORS.defer(200, function()
-            os.remove(file)
-        end)
-    end)
+
+    table.insert(script_lines, remote_cmd or (vim.o.shell))
+    FILES.write_file(file2, funcs.join(script_lines, '\n'))
+
+    return file2
 end
 
 local finish = function()
@@ -58,6 +68,26 @@ local find_create = function(pane_id, tab_id)
     return nil
 end
 
+local restore_pane = function(which, buf, rec, opts)
+    if opts == nil then
+        opts = {}
+    end
+    local x = create_restore_script(rec)
+    local _opts = vim.tbl_extend('keep', opts, {
+        command = vim.o.shell .. ' ' .. create_restore_script(rec),
+        on_exit = function()
+            os.remove(x)
+        end
+    })
+    if which == 'tab' then
+        core.open(buf, _opts)
+    elseif which == 'split' then
+        core.split(_opts)
+    elseif which == 'float' then
+        F.open_float(_opts)
+    end
+end
+
 local undo_tab = function(rec)
     EV.single_shot('PaneChanged', function(args)
         core.copy_terminal_properties(rec.term, args[1])
@@ -66,7 +96,6 @@ local undo_tab = function(rec)
                 TABS.set_var(0, k, rec.tab_vars[k])
             end
 
-            restore_lines(args[1].buf, rec)
             finish()
         end)
     end)
@@ -78,7 +107,7 @@ local undo_tab = function(rec)
     else
         buf = core.new_pane_buf('0tabnew')
     end
-    core.open(buf, {cwd = rec.term.cwd, remote_command = R.get_remote_command(rec.term.remote_info)})
+    restore_pane('tab', buf, rec, {cwd = rec.term.cwd, remote_command = R.get_remote_command(rec.term.remote_info)})
 end
 
 local undo_split = function(rec)
@@ -88,11 +117,11 @@ local undo_split = function(rec)
         ERRORS.warning("The terminal from which to split could not be found")
         return
     end
-    EV.single_shot('PaneChanged', function()
+
+    local on_pane_selected = function()
         EV.single_shot('PaneChanged', function(args)
             core.copy_terminal_properties(rec.term, args[1], true)
             ERRORS.defer(1, function()
-                restore_lines(args[1].buf, rec)
                 local history = H.get_history()
                 if #history > 0 then
                     history[#history].to = rec.create.to
@@ -100,21 +129,26 @@ local undo_split = function(rec)
                 finish()
             end)
         end)
-        core.split(rec.create.params[1], R.get_remote_command(rec.term.remote_info))
-    end)
-    core.select_pane(t.buf)
+        restore_pane('split', nil, rec, {dir = rec.create.params[1], remote_command = R.get_remote_command(rec.term.remote_info)})
+    end
+    local c = core.get_current_terminal()
+    if (c.buf ~= t.buf) then
+        EV.single_shot('PaneChanged', on_pane_selected)
+        core.select_pane(t.buf)
+    else
+        on_pane_selected()
+    end
 end
 
 local undo_float = function(rec)
     EV.single_shot('FloatOpened', function(args)
         core.copy_terminal_properties(rec.term, args[1])
-        restore_lines(args[1].buf, rec)
         finish()
     end)
     core.stop_updating_titles()
-    F.open_float({
+    restore_pane('float', nil, rec, {
         group = rec.term.group, win_config = rec.term.win_config, remote_command = R.get_remote_command(rec.term.remote_info),
-        cwd = rec.term.cwd,
+        cwd = rec.term.cwd
     })
 end
 

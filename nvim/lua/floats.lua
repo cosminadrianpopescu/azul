@@ -78,6 +78,8 @@ end
 --- @field group? string The group in which to open the float
 --- @field to_restore? terminals The float terminal to restore
 --- @field win_config? table The window options
+--- @field command? string If set, it represents the command to execute, rather than the shell.
+--- @field on_exit? function If set, the callback to be called when the pane finishes running.
 
 --- Opens a new float
 --- @param options float_open_options The list of options

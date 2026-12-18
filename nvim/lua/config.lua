@@ -520,7 +520,7 @@ local set_shortcut = function(action, shortcut, mode, arg)
                 if funcs.is_handling_remote() then
                     R.split_remote(false, dir)
                 else
-                    core.split(dir)
+                    core.split({dir = dir})
                 end
             end,
             desc = 'Split ' .. dir,
@@ -660,7 +660,7 @@ local set_shortcut = function(action, shortcut, mode, arg)
         map(mode, shortcut, '', {
             callback = function()
                 if funcs.are_floats_hidden(funcs.current_float_group(), core.get_terminals()) then
-                    core.split('right')
+                    core.split({dir = 'right'})
                 else
                     F.open_float({group = funcs.current_float_group()})
                 end
